@@ -12,8 +12,8 @@ export default function HomePage() {
             <Image
               src="/images/logo.png"
               alt="NextStore Logo"
-              width={140}
-              height={35}
+              width={70}
+              height={5}
               priority
             />
           </div>

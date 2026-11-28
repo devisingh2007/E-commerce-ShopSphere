@@ -14,8 +14,9 @@ export default function Navigation() {
   ];
 
   return (
-    <nav className="flex gap-4 p-4 bg-slate-900 text-white">
-      {navLinks.map((link) => {
+     <header className="border-b bg-amber-500 shadow-sm sticky top-0 z-50">
+      <div className="container mx-auto flex h-16 items-center justify-between px-4">
+       {navLinks.map((link) => {
         const isActive = pathname === link.href;
         return (
           <Link
@@ -29,6 +30,7 @@ export default function Navigation() {
           </Link>
         );
       })}
-    </nav>
+      </div>
+    </header>
   );
 }
