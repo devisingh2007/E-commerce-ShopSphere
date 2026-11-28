@@ -1,9 +1,22 @@
+import { Suspense } from "react";
 interface StoreCatchAllProps {
   params: Promise<{ slug?: string[] }>;
 }
 
-export default async function StorePage({ params }: StoreCatchAllProps) {
+
+export default function StorePage({ params }: StoreCatchAllProps) {
+  return (
+    <div className="p-8">
+      <h1 className="text-3xl font-bold">Store Catalog</h1>
+      <Suspense fallback={<div className="mt-4 text-sm text-slate-500">Loading filters...</div>}>
+        <Storedetails params={params} />
+      </Suspense>
+    </div>
+  );
+}
+ async function Storedetails({ params }: StoreCatchAllProps) {
   const { slug } = await params;
+ 
 
   return (
     <div className="p-8">

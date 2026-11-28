@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 interface ProductsPageProps {
   searchParams: Promise<{
     search?: string;
@@ -6,7 +8,19 @@ interface ProductsPageProps {
   }>;
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+export default function ProductsPage({ searchParams }: ProductsPageProps) {
+  return (
+    <div className="p-8">
+      <h1 className="text-3xl font-bold">Product Catalog</h1>
+      <Suspense fallback={<div className="mt-4 text-sm text-slate-500">Loading filters...</div>}>
+        <ProductFilters searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+
+ async function ProductFilters({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
   const search = params.search || "All Products";
   const page = params.page || "1";
@@ -14,12 +28,11 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   return (
     <div className="p-8">
-      <h1 className="text-3xl font-bold">Product Catalog</h1>
-      <div className="mt-4 bg-slate-100 p-4 rounded-lg space-y-2 text-sm">
+      
         <p><strong>Query:</strong> {search}</p>
         <p><strong>Page:</strong> {page}</p>
         <p><strong>Sort By:</strong> {sort}</p>
       </div>
-    </div>
+    
   );
 }
