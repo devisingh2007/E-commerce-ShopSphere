@@ -17,7 +17,7 @@ export default async function EditProductPage({
   if (session.user.role !== "ADMIN") return null;
 
   const { id } = await params;
-  const product = await getProductById(id);
+  const product = await getProductById(id, { includeInactive: true });
 
   if (!product) {
     notFound();

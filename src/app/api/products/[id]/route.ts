@@ -17,7 +17,10 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
-    const product = await getProductById(id);
+    const user = await getCurrentUser();
+    const product = await getProductById(id, {
+      includeInactive: user?.role === "ADMIN",
+    });
 
     if (!product) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
@@ -69,11 +72,22 @@ export async function PUT(
   }
 
   try {
+    const existing = await getProductById(id, { includeInactive: true });
+    if (!existing) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+
     const updated = await updateProduct(id, parsed.data);
     if (!updated) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
-    revalidateProductCaches(id);
+    revalidateProductCaches([
+      id,
+      existing.id,
+      existing.slug ?? "",
+      updated.id,
+      updated.slug ?? "",
+    ]);
     return NextResponse.json({ product: updated }, { status: 200 });
   } catch (error) {
     console.error("PUT /api/products/[id] error:", error);
@@ -120,11 +134,22 @@ export async function PATCH(
   }
 
   try {
+    const existing = await getProductById(id, { includeInactive: true });
+    if (!existing) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+
     const updated = await updateProduct(id, parsed.data);
     if (!updated) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
-    revalidateProductCaches(id);
+    revalidateProductCaches([
+      id,
+      existing.id,
+      existing.slug ?? "",
+      updated.id,
+      updated.slug ?? "",
+    ]);
     return NextResponse.json({ product: updated }, { status: 200 });
   } catch (error) {
     console.error("PATCH /api/products/[id] error:", error);
@@ -149,13 +174,17 @@ export async function DELETE(
 
   try {
     const { id } = await context.params;
-    const deleted = await deleteProduct(id);
+    const existing = await getProductById(id, { includeInactive: true });
+    if (!existing) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
 
+    const deleted = await deleteProduct(id);
     if (!deleted) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    revalidateProductCaches(id);
+    revalidateProductCaches([id, existing.id, existing.slug ?? ""]);
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error("DELETE /api/products/[id] error:", error);

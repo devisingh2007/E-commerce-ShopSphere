@@ -34,6 +34,8 @@ export default function AddProductForm() {
       subCategory: "",
       brand: "",
       image: "",
+      isFeatured: false,
+      isActive: true,
     },
   });
 
@@ -47,6 +49,8 @@ export default function AddProductForm() {
     formData.set("subCategory", values.subCategory || "");
     formData.set("brand", values.brand);
     formData.set("image", values.image || "");
+    formData.set("isFeatured", String(Boolean(values.isFeatured)));
+    formData.set("isActive", String(values.isActive !== false));
 
     startTransition(async () => {
       const result = await createProductAction(null, formData);
@@ -226,9 +230,22 @@ export default function AddProductForm() {
             id="subCategory"
             type="text"
             placeholder="e.g. mobile"
+            aria-invalid={Boolean(getError("subCategory"))}
+            aria-describedby={
+              getError("subCategory") ? "subCategory-error" : undefined
+            }
             {...register("subCategory")}
             className="input-field"
           />
+          {getError("subCategory") && (
+            <p
+              id="subCategory-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-red-600"
+            >
+              {getError("subCategory")}
+            </p>
+          )}
         </div>
 
         <div>
@@ -284,6 +301,26 @@ export default function AddProductForm() {
             {getError("image")}
           </p>
         )}
+      </div>
+
+      <div className="flex flex-wrap gap-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            {...register("isActive")}
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          Active (visible in store)
+        </label>
+
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            {...register("isFeatured")}
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          Featured on homepage
+        </label>
       </div>
 
       <button type="submit" disabled={isPending} className="btn-primary">

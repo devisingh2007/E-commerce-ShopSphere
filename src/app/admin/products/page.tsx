@@ -24,6 +24,7 @@ export default async function AdminProductsPage({
     search: search || undefined,
     page,
     limit: 12,
+    includeInactive: true,
   });
 
   return (
@@ -89,6 +90,7 @@ export default async function AdminProductsPage({
                 <th className="px-4 py-3.5">Category</th>
                 <th className="px-4 py-3.5">Price</th>
                 <th className="px-4 py-3.5">Stock</th>
+                <th className="px-4 py-3.5">Visibility</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -132,6 +134,24 @@ export default async function AdminProductsPage({
                     >
                       {product.stock}
                     </span>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          product.isActive !== false
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-200 text-slate-700"
+                        }`}
+                      >
+                        {product.isActive !== false ? "Active" : "Inactive"}
+                      </span>
+                      {product.isFeatured && (
+                        <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                          Featured
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3.5 text-right">
                     <div className="inline-flex items-center gap-2">

@@ -23,7 +23,7 @@ export const productSchema = z.object({
     .trim()
     .min(2, "Category is required")
     .max(60, "Category is too long"),
-  subCategory: z.string().trim().max(60).optional(),
+  subCategory: z.string().trim().max(60, "Subcategory is too long").optional(),
   brand: z
     .string()
     .trim()
@@ -35,6 +35,8 @@ export const productSchema = z.object({
     .url("Image must be a valid URL")
     .optional()
     .or(z.literal("")),
+  isFeatured: z.boolean().optional(),
+  isActive: z.boolean().optional(),
 });
 
 export const productPatchSchema = productSchema.partial();

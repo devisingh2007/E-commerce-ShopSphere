@@ -18,7 +18,16 @@ export interface ProductActionState {
   submittedData?: Record<string, string>;
 }
 
+function parseFormBoolean(value: FormDataEntryValue | null): boolean {
+  if (value === null) return false;
+  const normalized = value.toString().toLowerCase();
+  return normalized === "true" || normalized === "on" || normalized === "1";
+}
+
 function readProductFormData(formData: FormData) {
+  const isFeatured = parseFormBoolean(formData.get("isFeatured"));
+  const isActive = parseFormBoolean(formData.get("isActive"));
+
   const rawStrings = {
     name: formData.get("name")?.toString() ?? "",
     description: formData.get("description")?.toString() ?? "",
@@ -28,6 +37,8 @@ function readProductFormData(formData: FormData) {
     subCategory: formData.get("subCategory")?.toString() ?? "",
     brand: formData.get("brand")?.toString() ?? "",
     image: formData.get("image")?.toString() ?? "",
+    isFeatured: String(isFeatured),
+    isActive: String(isActive),
   };
 
   const parsedInput = {
@@ -39,6 +50,8 @@ function readProductFormData(formData: FormData) {
     subCategory: rawStrings.subCategory || undefined,
     brand: rawStrings.brand,
     image: rawStrings.image,
+    isFeatured,
+    isActive,
   };
 
   return { rawStrings, parsedInput };
@@ -70,7 +83,7 @@ export async function createProductAction(
 
   try {
     const product = await createProduct(validated.data);
-    revalidateProductCaches(product.id);
+    revalidateProductCaches([product.id, product.slug ?? ""]);
 
     return {
       success: true,
@@ -110,7 +123,7 @@ export async function updateProductAction(
     };
   }
 
-  const existing = await getProductById(productId);
+  const existing = await getProductById(productId, { includeInactive: true });
   if (!existing) {
     return {
       success: false,
@@ -128,7 +141,13 @@ export async function updateProductAction(
         submittedData: rawStrings,
       };
     }
-    revalidateProductCaches(productId);
+    revalidateProductCaches([
+      productId,
+      existing.id,
+      existing.slug ?? "",
+      updated.id,
+      updated.slug ?? "",
+    ]);
     updatedSuccessfully = true;
   } catch {
     return {
@@ -157,7 +176,7 @@ export async function deleteProductAction(
   }
 
   try {
-    const existing = await getProductById(productId);
+    const existing = await getProductById(productId, { includeInactive: true });
     if (!existing) {
       return {
         success: false,
@@ -173,7 +192,7 @@ export async function deleteProductAction(
       };
     }
 
-    revalidateProductCaches(productId);
+    revalidateProductCaches([productId, existing.id, existing.slug ?? ""]);
     return {
       success: true,
       message: `Deleted "${existing.name}" successfully.`,

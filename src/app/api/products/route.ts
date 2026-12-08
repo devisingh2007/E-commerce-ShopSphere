@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const product = await createProduct(parsed.data);
-    revalidateProductCaches(product.id);
+    revalidateProductCaches([product.id, product.slug ?? ""]);
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     console.error("POST /api/products error:", error);

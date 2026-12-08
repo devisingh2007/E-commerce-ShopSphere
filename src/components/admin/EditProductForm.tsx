@@ -8,6 +8,11 @@ import {
 import SubmitButton from "@/components/admin/SubmitButton";
 import { Product } from "@/types/product";
 
+function getInitialImageInputValue(images: string[]): string {
+  const first = images[0] || "";
+  return /^https?:\/\//i.test(first) ? first : "";
+}
+
 export default function EditProductForm({ product }: { product: Product }) {
   const updateWithId = updateProductAction.bind(null, product.id);
   const [state, formAction] = useActionState<
@@ -19,8 +24,19 @@ export default function EditProductForm({ product }: { product: Product }) {
     return state?.submittedData?.[key] ?? fallback;
   }
 
+  function checkedFor(key: string, fallback: boolean) {
+    if (state?.submittedData && key in state.submittedData) {
+      return state.submittedData[key] === "true";
+    }
+    return fallback;
+  }
+
   return (
-    <form action={formAction} className="store-card space-y-5 p-6 sm:p-8">
+    <form
+      action={formAction}
+      noValidate
+      className="store-card space-y-5 p-6 sm:p-8"
+    >
       {state?.message && (
         <div
           role="alert"
@@ -107,10 +123,17 @@ export default function EditProductForm({ product }: { product: Product }) {
             step="0.01"
             defaultValue={valueFor("price", String(product.price))}
             aria-invalid={Boolean(state?.fieldErrors?.price)}
+            aria-describedby={
+              state?.fieldErrors?.price ? "edit-price-error" : undefined
+            }
             className="input-field"
           />
           {state?.fieldErrors?.price && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+            <p
+              id="edit-price-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-red-600"
+            >
               {state.fieldErrors.price[0]}
             </p>
           )}
@@ -129,10 +152,17 @@ export default function EditProductForm({ product }: { product: Product }) {
             type="number"
             defaultValue={valueFor("stock", String(product.stock))}
             aria-invalid={Boolean(state?.fieldErrors?.stock)}
+            aria-describedby={
+              state?.fieldErrors?.stock ? "edit-stock-error" : undefined
+            }
             className="input-field"
           />
           {state?.fieldErrors?.stock && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+            <p
+              id="edit-stock-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-red-600"
+            >
               {state.fieldErrors.stock[0]}
             </p>
           )}
@@ -152,10 +182,18 @@ export default function EditProductForm({ product }: { product: Product }) {
             name="category"
             type="text"
             defaultValue={valueFor("category", product.category)}
+            aria-invalid={Boolean(state?.fieldErrors?.category)}
+            aria-describedby={
+              state?.fieldErrors?.category ? "edit-category-error" : undefined
+            }
             className="input-field"
           />
           {state?.fieldErrors?.category && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+            <p
+              id="edit-category-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-red-600"
+            >
               {state.fieldErrors.category[0]}
             </p>
           )}
@@ -173,8 +211,23 @@ export default function EditProductForm({ product }: { product: Product }) {
             name="subCategory"
             type="text"
             defaultValue={valueFor("subCategory", product.subCategory || "")}
+            aria-invalid={Boolean(state?.fieldErrors?.subCategory)}
+            aria-describedby={
+              state?.fieldErrors?.subCategory
+                ? "edit-subCategory-error"
+                : undefined
+            }
             className="input-field"
           />
+          {state?.fieldErrors?.subCategory && (
+            <p
+              id="edit-subCategory-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-red-600"
+            >
+              {state.fieldErrors.subCategory[0]}
+            </p>
+          )}
         </div>
 
         <div>
@@ -189,10 +242,18 @@ export default function EditProductForm({ product }: { product: Product }) {
             name="brand"
             type="text"
             defaultValue={valueFor("brand", product.brand)}
+            aria-invalid={Boolean(state?.fieldErrors?.brand)}
+            aria-describedby={
+              state?.fieldErrors?.brand ? "edit-brand-error" : undefined
+            }
             className="input-field"
           />
           {state?.fieldErrors?.brand && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+            <p
+              id="edit-brand-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-red-600"
+            >
               {state.fieldErrors.brand[0]}
             </p>
           )}
@@ -210,14 +271,48 @@ export default function EditProductForm({ product }: { product: Product }) {
           id="edit-image"
           name="image"
           type="url"
-          defaultValue={valueFor("image", product.images[0] || "")}
+          placeholder="Leave empty to use default storefront placeholder"
+          defaultValue={valueFor(
+            "image",
+            getInitialImageInputValue(product.images)
+          )}
+          aria-invalid={Boolean(state?.fieldErrors?.image)}
+          aria-describedby={
+            state?.fieldErrors?.image ? "edit-image-error" : undefined
+          }
           className="input-field"
         />
         {state?.fieldErrors?.image && (
-          <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+          <p
+            id="edit-image-error"
+            role="alert"
+            className="mt-1.5 text-xs font-medium text-red-600"
+          >
             {state.fieldErrors.image[0]}
           </p>
         )}
+      </div>
+
+      <div className="flex flex-wrap gap-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            name="isActive"
+            defaultChecked={checkedFor("isActive", product.isActive !== false)}
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          Active (visible in store)
+        </label>
+
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            name="isFeatured"
+            defaultChecked={checkedFor("isFeatured", Boolean(product.isFeatured))}
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          Featured on homepage
+        </label>
       </div>
 
       <SubmitButton idleText="Update Product" pendingText="Updating..." />
