@@ -18,7 +18,7 @@ interface RawProduct {
   isActive?: boolean;
 }
 
-function makeDefaultVariants(stock: number): ProductVariant[] {
+export function makeDefaultVariants(stock: number): ProductVariant[] {
   return [
     { id: "v1", name: "Standard", inStock: stock > 0 },
     { id: "v2", name: "Black Edition", inStock: stock > 0 },

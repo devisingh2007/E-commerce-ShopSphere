@@ -2,18 +2,13 @@ import mongoose from "mongoose";
 import { unstable_cache } from "next/cache";
 import { connectToDatabase } from "@/lib/mongodb";
 import { PRODUCTS_CACHE_TAG } from "@/lib/cache";
-import { getStaticProductIds as getJsonProductIds } from "@/lib/products-data";
+import {
+  getStaticProductIds as getJsonProductIds,
+  makeDefaultVariants,
+} from "@/lib/products-data";
 import { ProductFormValues } from "@/lib/validations/product.schema";
 import ProductModel, { IProduct } from "@/models/Product";
-import { PaginatedProducts, Product, ProductVariant } from "@/types/product";
-
-function makeDefaultVariants(stock: number): ProductVariant[] {
-  return [
-    { id: "v1", name: "Standard", inStock: stock > 0 },
-    { id: "v2", name: "Black Edition", inStock: stock > 0 },
-    { id: "v3", name: "Limited Edition", inStock: stock > 5 },
-  ];
-}
+import { PaginatedProducts, Product } from "@/types/product";
 
 function serializeProduct(doc: IProduct): Product {
   return {
@@ -46,6 +41,29 @@ function serializeProduct(doc: IProduct): Product {
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function slugifyProductName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+export function buildProductIdentifierFilter(
+  id: string
+): Record<string, unknown> | null {
+  const trimmed = id.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (mongoose.Types.ObjectId.isValid(trimmed)) {
+    return { _id: trimmed };
+  }
+  if (/^\d+$/.test(trimmed)) {
+    return { legacyId: Number(trimmed) };
+  }
+  return { slug: trimmed.toLowerCase() };
 }
 
 export interface ProductFilterOptions {
@@ -122,10 +140,10 @@ export async function listProducts(
   }
 
   let sortOption: Record<string, 1 | -1> = { createdAt: -1, _id: 1 };
-  if (sort === "price-asc") sortOption = { price: 1 };
-  else if (sort === "price-desc") sortOption = { price: -1 };
-  else if (sort === "rating") sortOption = { rating: -1 };
-  else if (sort === "name") sortOption = { name: 1 };
+  if (sort === "price-asc") sortOption = { price: 1, _id: 1 };
+  else if (sort === "price-desc") sortOption = { price: -1, _id: 1 };
+  else if (sort === "rating") sortOption = { rating: -1, _id: 1 };
+  else if (sort === "name") sortOption = { name: 1, _id: 1 };
 
   const safeLimit = Math.max(1, Math.min(limit, 50));
   const total = await ProductModel.countDocuments(query);
@@ -148,17 +166,35 @@ export async function listProducts(
   };
 }
 
-export async function getProductById(id: string): Promise<Product | null> {
+export async function listCategorySubcategories(
+  category: string
+): Promise<string[]> {
+  await connectToDatabase();
+  const values = await ProductModel.distinct("subCategory", {
+    isActive: true,
+    category: { $regex: `^${escapeRegex(category)}$`, $options: "i" },
+  });
+
+  return values
+    .filter((val): val is string => typeof val === "string" && val.trim() !== "")
+    .sort((a, b) => a.localeCompare(b));
+}
+
+export async function getProductById(
+  id: string,
+  options: { includeInactive?: boolean } = {}
+): Promise<Product | null> {
   await connectToDatabase();
 
-  let doc: IProduct | null = null;
-
-  if (mongoose.Types.ObjectId.isValid(id)) {
-    doc = await ProductModel.findById(id).lean<IProduct | null>();
-  } else if (/^\d+$/.test(id)) {
-    doc = await ProductModel.findOne({ legacyId: Number(id) }).lean<IProduct | null>();
+  const filter = buildProductIdentifierFilter(id);
+  if (!filter) {
+    return null;
+  }
+  if (!options.includeInactive) {
+    filter.isActive = true;
   }
 
+  const doc = await ProductModel.findOne(filter).lean<IProduct | null>();
   if (!doc) {
     return null;
   }
@@ -175,10 +211,7 @@ export async function createProduct(data: ProductFormValues): Promise<Product> {
 
   const created = await ProductModel.create({
     name: data.name,
-    slug: data.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, ""),
+    slug: slugifyProductName(data.name),
     description: data.description,
     price: data.price,
     stock: data.stock,
@@ -189,8 +222,8 @@ export async function createProduct(data: ProductFormValues): Promise<Product> {
     variants: makeDefaultVariants(data.stock),
     rating: 5.0,
     numReviews: 0,
-    isFeatured: false,
-    isActive: true,
+    isFeatured: Boolean(data.isFeatured),
+    isActive: data.isActive !== false,
   });
 
   return serializeProduct(created.toObject());
@@ -202,16 +235,14 @@ export async function updateProduct(
 ): Promise<Product | null> {
   await connectToDatabase();
 
-  const filter = mongoose.Types.ObjectId.isValid(id)
-    ? { _id: id }
-    : /^\d+$/.test(id)
-    ? { legacyId: Number(id) }
-    : null;
-
+  const filter = buildProductIdentifierFilter(id);
   if (!filter) return null;
 
   const updateFields: Record<string, unknown> = {};
-  if (updates.name !== undefined) updateFields.name = updates.name;
+  if (updates.name !== undefined) {
+    updateFields.name = updates.name;
+    updateFields.slug = slugifyProductName(updates.name);
+  }
   if (updates.description !== undefined)
     updateFields.description = updates.description;
   if (updates.price !== undefined) updateFields.price = updates.price;
@@ -223,8 +254,15 @@ export async function updateProduct(
   if (updates.subCategory !== undefined)
     updateFields.subCategory = updates.subCategory || "general";
   if (updates.brand !== undefined) updateFields.brand = updates.brand;
-  if (updates.image && updates.image.trim() !== "") {
-    updateFields.images = [updates.image.trim()];
+  if (updates.image !== undefined) {
+    const trimmedImage = updates.image.trim();
+    updateFields.images = trimmedImage ? [trimmedImage] : [];
+  }
+  if (updates.isFeatured !== undefined) {
+    updateFields.isFeatured = updates.isFeatured;
+  }
+  if (updates.isActive !== undefined) {
+    updateFields.isActive = updates.isActive;
   }
 
   const updated = await ProductModel.findOneAndUpdate(
@@ -239,12 +277,7 @@ export async function updateProduct(
 export async function deleteProduct(id: string): Promise<boolean> {
   await connectToDatabase();
 
-  const filter = mongoose.Types.ObjectId.isValid(id)
-    ? { _id: id }
-    : /^\d+$/.test(id)
-    ? { legacyId: Number(id) }
-    : null;
-
+  const filter = buildProductIdentifierFilter(id);
   if (!filter) return false;
 
   const deleted = await ProductModel.findOneAndDelete(filter).lean();
@@ -256,7 +289,7 @@ export const getFeaturedProducts = unstable_cache(
     try {
       await connectToDatabase();
       const docs = await ProductModel.find({ isActive: true, isFeatured: true })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: 1 })
         .limit(limit)
         .lean<IProduct[]>();
       return docs.map(serializeProduct);
