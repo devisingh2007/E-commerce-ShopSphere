@@ -3,13 +3,22 @@ import { ChevronRight, Compass, PackageSearch } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { listProducts } from "@/lib/services/product.service";
 
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export default async function ShopCatchAllPage({
   params,
 }: {
   params: Promise<{ slug: string[] }>;
 }) {
   const { slug } = await params;
-  const [category, subCategory, search] = slug;
+  const decodedSegments = slug.map(safeDecodeSegment);
+  const [category, subCategory, search] = decodedSegments;
 
   const { products } = await listProducts({
     category,
@@ -34,16 +43,16 @@ export default async function ShopCatchAllPage({
             Shop Hierarchy
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Active Path Segments ({slug.length})
+            Active Path Segments ({decodedSegments.length})
           </p>
           <ul className="mt-4 flex flex-wrap items-center gap-2">
-            {slug.map((segment, index) => (
+            {decodedSegments.map((segment, index) => (
               <li key={index} className="inline-flex items-center gap-1.5">
                 {index > 0 && (
                   <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 )}
                 <span className="rounded-full border border-blue-200 bg-white px-3.5 py-1 text-xs font-semibold capitalize text-blue-700 shadow-2xs">
-                  {decodeURIComponent(segment)}
+                  {segment}
                 </span>
               </li>
             ))}

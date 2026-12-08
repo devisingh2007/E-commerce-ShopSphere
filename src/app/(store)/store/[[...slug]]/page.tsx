@@ -3,15 +3,24 @@ import { ChevronRight, PackageSearch, Store } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { listProducts } from "@/lib/services/product.service";
 
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export default async function StoreOptionalCatchAllPage({
   params,
 }: {
   params: Promise<{ slug?: string[] }>;
 }) {
   const { slug } = await params;
-  const hasSegments = Boolean(slug && slug.length > 0);
-  const category = slug?.[0];
-  const subCategory = slug?.[1];
+  const decodedSegments = (slug ?? []).map(safeDecodeSegment);
+  const hasSegments = decodedSegments.length > 0;
+  const category = decodedSegments[0];
+  const subCategory = decodedSegments[1];
 
   const { products } = await listProducts({
     category,
@@ -38,7 +47,7 @@ export default async function StoreOptionalCatchAllPage({
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
               <span className="font-medium text-slate-500">Sub-sections:</span>
               <div className="flex flex-wrap items-center gap-1.5">
-                {slug!.map((segment, index) => (
+                {decodedSegments.map((segment, index) => (
                   <span
                     key={`${segment}-${index}`}
                     className="inline-flex items-center gap-1.5"
@@ -47,7 +56,7 @@ export default async function StoreOptionalCatchAllPage({
                       <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                     )}
                     <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-semibold capitalize text-blue-700">
-                      {decodeURIComponent(segment)}
+                      {segment}
                     </span>
                   </span>
                 ))}
