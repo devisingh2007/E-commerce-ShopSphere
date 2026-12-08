@@ -18,6 +18,12 @@ interface ProductsPageProps {
   }>;
 }
 
+function parseOptionalPrice(raw?: string): number | undefined {
+  if (!raw || raw.trim() === "") return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
 export default function ProductsPage({ searchParams }: ProductsPageProps) {
   return (
     <div>
@@ -54,8 +60,8 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
   const category = params.category || "";
   const subCategory = params.subCategory || "";
   const brand = params.brand || "";
-  const minPrice = params.minPrice ? Number(params.minPrice) : undefined;
-  const maxPrice = params.maxPrice ? Number(params.maxPrice) : undefined;
+  const minPrice = parseOptionalPrice(params.minPrice);
+  const maxPrice = parseOptionalPrice(params.maxPrice);
 
   const result = await listProducts({
     search: search || undefined,
@@ -75,12 +81,22 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
     if (category) sp.set("category", category);
     if (subCategory) sp.set("subCategory", subCategory);
     if (brand) sp.set("brand", brand);
-    if (params.minPrice) sp.set("minPrice", params.minPrice);
-    if (params.maxPrice) sp.set("maxPrice", params.maxPrice);
+    if (minPrice !== undefined) sp.set("minPrice", String(minPrice));
+    if (maxPrice !== undefined) sp.set("maxPrice", String(maxPrice));
     if (sort !== "default") sp.set("sort", sort);
     sp.set("page", String(nextPage));
     return `/products?${sp.toString()}`;
   }
+
+  const hasActiveFilters = Boolean(
+    search ||
+      category ||
+      subCategory ||
+      brand ||
+      minPrice !== undefined ||
+      maxPrice !== undefined ||
+      sort !== "default"
+  );
 
   return (
     <div>
@@ -112,6 +128,16 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
             Brand: {brand}
           </span>
         )}
+        {minPrice !== undefined && (
+          <span className="rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-800 ring-1 ring-amber-600/15">
+            Min: ${minPrice.toLocaleString()}
+          </span>
+        )}
+        {maxPrice !== undefined && (
+          <span className="rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-800 ring-1 ring-amber-600/15">
+            Max: ${maxPrice.toLocaleString()}
+          </span>
+        )}
       </div>
 
       <form
@@ -124,6 +150,12 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
           <input type="hidden" name="subCategory" value={subCategory} />
         )}
         {brand && <input type="hidden" name="brand" value={brand} />}
+        {minPrice !== undefined && (
+          <input type="hidden" name="minPrice" value={String(minPrice)} />
+        )}
+        {maxPrice !== undefined && (
+          <input type="hidden" name="maxPrice" value={String(maxPrice)} />
+        )}
         <input
           type="text"
           name="search"
@@ -145,7 +177,7 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
         <button type="submit" className="btn-primary py-2">
           Search Server
         </button>
-        {(search || category || subCategory || brand || sort !== "default") && (
+        {hasActiveFilters && (
           <Link href="/products" className="btn-secondary py-2">
             Reset
           </Link>
