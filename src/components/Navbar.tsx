@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/components/Providers";
-import { ShieldCheck, User } from "lucide-react";
+import { ShieldCheck, ShoppingCart, User } from "lucide-react";
 import LogoutButton from "@/components/auth/LogoutButton";
+import { useAuth, useCart } from "@/components/Providers";
 
 interface NavbarProps {
   storeName?: string;
@@ -16,6 +16,7 @@ export default function Navbar({
 }: NavbarProps) {
   const pathname = usePathname();
   const { user, status } = useAuth();
+  const { totalItems, hydrated } = useCart();
 
   const navLinks = [
     { name: "Home", href: "/" },
@@ -74,6 +75,30 @@ export default function Navbar({
         </nav>
 
         <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Link
+            href="/cart"
+            aria-label="Shopping Cart"
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold transition ${
+              pathname === "/cart"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+            }`}
+          >
+            <ShoppingCart className="h-4 w-4" />
+            <span>Cart</span>
+            {hydrated && totalItems > 0 && (
+              <span
+                className={`inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                  pathname === "/cart"
+                    ? "bg-white text-blue-700"
+                    : "bg-blue-600 text-white"
+                }`}
+              >
+                {totalItems}
+              </span>
+            )}
+          </Link>
+
           {status === "loading" ? (
             <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-400">
               Loading...
