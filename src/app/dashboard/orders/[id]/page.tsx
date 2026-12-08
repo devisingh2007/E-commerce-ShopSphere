@@ -72,7 +72,12 @@ export default async function OrderDetailPage({
           {order.items.map((item, idx) => (
             <li key={idx} className="flex items-center justify-between py-3.5">
               <span className="font-medium text-slate-800">
-                {item.name}{" "}
+                {item.name}
+                {item.variantName && (
+                  <span className="ml-1.5 text-xs font-normal text-slate-500">
+                    ({item.variantName})
+                  </span>
+                )}{" "}
                 <span className="ml-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
                   &times; {item.quantity}
                 </span>
