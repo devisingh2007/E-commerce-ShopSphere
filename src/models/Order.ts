@@ -10,6 +10,7 @@ export type OrderStatus =
 export interface IOrderItem {
   product: mongoose.Types.ObjectId;
   name: string;
+  variantName?: string;
   price: number;
   quantity: number;
 }
@@ -30,6 +31,7 @@ const orderItemSchema = new Schema<IOrderItem>(
   {
     product: { type: Schema.Types.ObjectId, ref: "Product", required: true },
     name: { type: String, required: true },
+    variantName: { type: String, trim: true },
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
   },

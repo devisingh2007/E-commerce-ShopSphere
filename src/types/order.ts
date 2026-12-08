@@ -8,6 +8,7 @@ export type OrderStatus =
 export interface OrderItem {
   productId: string;
   name: string;
+  variantName?: string;
   price: number;
   quantity: number;
 }
