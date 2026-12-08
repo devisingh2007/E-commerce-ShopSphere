@@ -1,25 +1,42 @@
 import Link from "next/link";
 import { ArrowLeft, PackageSearch, Tag } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
-import { listProducts } from "@/lib/services/product.service";
+import {
+  listCategorySubcategories,
+  listProducts,
+} from "@/lib/services/product.service";
 
 export const revalidate = 60;
 
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export default async function CategoryDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ category: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
-  const { category } = await params;
-  const decodedCategory = decodeURIComponent(category);
-  const { products, total } = await listProducts({
-    category: decodedCategory,
-    limit: 24,
-  });
+  const [{ category }, query] = await Promise.all([params, searchParams]);
+  const decodedCategory = safeDecodeSegment(category);
+  const requestedPage = Math.max(1, Number(query.page) || 1);
 
-  const subcategories = Array.from(
-    new Set(products.map((p) => p.subCategory).filter(Boolean))
-  ) as string[];
+  const [data, subcategories] = await Promise.all([
+    listProducts({
+      category: decodedCategory,
+      page: requestedPage,
+      limit: 24,
+    }),
+    listCategorySubcategories(decodedCategory),
+  ]);
+
+  const basePath = `/categories/${encodeURIComponent(decodedCategory)}`;
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -45,15 +62,16 @@ export default async function CategoryDetailPage({
               <p className="mt-1.5 text-sm text-slate-600">
                 Showing{" "}
                 <span className="font-semibold text-slate-900">
-                  {products.length}
+                  {data.products.length}
                 </span>{" "}
-                of <span className="font-semibold text-slate-900">{total}</span>{" "}
-                products
+                of{" "}
+                <span className="font-semibold text-slate-900">{data.total}</span>{" "}
+                products (Page {data.page} of {data.totalPages})
               </p>
             </div>
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
               <Tag className="h-3.5 w-3.5" />
-              {total} total listings
+              {data.total} total listings
             </span>
           </div>
 
@@ -65,9 +83,7 @@ export default async function CategoryDetailPage({
               {subcategories.map((sub) => (
                 <Link
                   key={sub}
-                  href={`/categories/${encodeURIComponent(
-                    decodedCategory
-                  )}/${encodeURIComponent(sub)}`}
+                  href={`${basePath}/${encodeURIComponent(sub)}`}
                   className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-semibold capitalize text-slate-700 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700"
                 >
                   {sub}
@@ -78,7 +94,7 @@ export default async function CategoryDetailPage({
         </div>
       </div>
 
-      {products.length === 0 ? (
+      {data.products.length === 0 ? (
         <div className="store-card mx-auto max-w-lg p-10 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
             <PackageSearch className="h-7 w-7" />
@@ -94,11 +110,37 @@ export default async function CategoryDetailPage({
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {data.products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+
+          {data.totalPages > 1 && (
+            <div className="mt-10 flex items-center justify-center gap-3">
+              {data.page > 1 && (
+                <Link
+                  href={`${basePath}?page=${data.page - 1}`}
+                  className="btn-secondary px-4 py-2 text-sm"
+                >
+                  &larr; Previous
+                </Link>
+              )}
+              <span className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-2xs">
+                Page {data.page} of {data.totalPages}
+              </span>
+              {data.page < data.totalPages && (
+                <Link
+                  href={`${basePath}?page=${data.page + 1}`}
+                  className="btn-secondary px-4 py-2 text-sm"
+                >
+                  Next &rarr;
+                </Link>
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
