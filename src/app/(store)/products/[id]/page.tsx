@@ -2,10 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Star, XCircle } from "lucide-react";
 import BackButton from "@/components/Backbutton";
-import VariantSelector from "@/components/VariantSelector";
-import QuantitySelector from "@/components/QuantitySelector";
-import AddToCartButton from "@/components/AddToCartButton";
 import ExpandableSection from "@/components/ExpandableSection";
+import ProductPurchaseControls from "@/components/ProductPurchaseControls";
 import RelatedProducts from "@/components/RelatedProducts";
 import {
   getProductById,
@@ -84,18 +82,9 @@ export default async function ProductDetailPage({
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
               {product.description}
             </p>
-
-            <div className="mt-5 border-t border-slate-100 pt-2">
-              <VariantSelector variants={product.variants} />
-              <QuantitySelector maxStock={product.stock} />
-            </div>
           </div>
 
-          <AddToCartButton
-            productId={product.id}
-            productName={product.name}
-            inStock={product.stock > 0}
-          />
+          <ProductPurchaseControls product={product} />
         </div>
       </div>
 

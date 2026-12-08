@@ -5,18 +5,32 @@ import { ProductVariant } from "@/types/product";
 
 interface VariantSelectorProps {
   variants: ProductVariant[];
+  selectedId?: string;
+  onSelect?: (variant: ProductVariant) => void;
 }
 
-export default function VariantSelector({ variants }: VariantSelectorProps) {
+export default function VariantSelector({
+  variants,
+  selectedId: controlledId,
+  onSelect,
+}: VariantSelectorProps) {
   const firstAvailable =
     variants.find((v) => v.inStock)?.id || variants[0]?.id || "";
-  const [selectedId, setSelectedId] = useState<string>(firstAvailable);
+  const [internalId, setInternalId] = useState<string>(firstAvailable);
 
   if (!variants || variants.length === 0) {
     return null;
   }
 
-  const selectedVariant = variants.find((v) => v.id === selectedId);
+  const activeId = controlledId ?? internalId;
+  const selectedVariant = variants.find((v) => v.id === activeId);
+
+  function handleSelect(variant: ProductVariant) {
+    if (controlledId === undefined) {
+      setInternalId(variant.id);
+    }
+    onSelect?.(variant);
+  }
 
   return (
     <div className="my-4">
@@ -28,13 +42,13 @@ export default function VariantSelector({ variants }: VariantSelectorProps) {
       </p>
       <div className="flex flex-wrap gap-2">
         {variants.map((variant) => {
-          const isSelected = variant.id === selectedId;
+          const isSelected = variant.id === activeId;
           return (
             <button
               key={variant.id}
               type="button"
               disabled={!variant.inStock}
-              onClick={() => setSelectedId(variant.id)}
+              onClick={() => handleSelect(variant)}
               className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all duration-150 ${
                 isSelected
                   ? "border-blue-600 bg-blue-50 text-blue-700 shadow-xs ring-4 ring-blue-500/15"
